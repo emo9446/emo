@@ -1,0 +1,42 @@
+name: NEXORA iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: NEXORA-Translate
+        run: xcodegen generate
+
+      - name: Build iOS app
+        working-directory: NEXORA-Translate
+        run: |
+          xcodebuild \
+            -project NEXORATranslate.xcodeproj \
+            -scheme NEXORATranslate \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/NEXORA.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Upload unsigned archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXORA-unsigned-archive
+          path: ${{ runner.temp }}/NEXORA.xcarchive
+          retention-days: 7
